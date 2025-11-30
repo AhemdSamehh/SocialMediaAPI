@@ -2,7 +2,7 @@ trigger:
 - main
 
 pool:
-  name: 'AuthDefault'
+  name: 'Default'
 
 variables:
   buildConfiguration: 'Release'
