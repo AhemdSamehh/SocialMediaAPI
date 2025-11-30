@@ -1,5 +1,5 @@
 trigger:
-- main
+- main   # أو اسم الفرع اللي شغال عليه
 
 pool:
   name: 'Default'
