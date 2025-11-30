@@ -2,7 +2,7 @@ trigger:
 - main   # أو اسم الفرع اللي شغال عليه
 
 pool:
-  name: 'Default'
+  vmImage: 'windows-latest' 
 
 variables:
   buildConfiguration: 'Release'
