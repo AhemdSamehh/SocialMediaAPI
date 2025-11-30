@@ -1,6 +1,80 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
+trigger:
+- main   # change if your branch name is different
 
+pool:
+  name: 'A3'   # your self-hosted agent pool name
 
+variables:
+  buildConfiguration: 'Release'
+  publishDir: '$(Build.ArtifactStagingDirectory)/publish'
+  iisSiteName: 'SocialMedia'
+  iisSitePath: 'D:\New BackEnd\SocialMediaAPI-master\SocialMediaAPI-master\SocialMediaAPI-master\Publish'
+
+stages:
+- stage: Build
+  displayName: 'Build and Publish WebApp'
+  jobs:
+  - job: Build
+    steps:
+    - checkout: self
+
+    - task: UseDotNet@2
+      displayName: 'Install .NET SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '8.0.x' # adjust to your version
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore'
+      inputs:
+        command: 'restore'
+        projects: '**/*.csproj'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Build'
+      inputs:
+        command: 'build'
+        projects: '**/*.csproj'
+        arguments: '--configuration $(buildConfiguration)'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Publish'
+      inputs:
+        command: 'publish'
+        publishWebProjects: true
+        arguments: '--configuration $(buildConfiguration) --output $(publishDir)'
+        zipAfterPublish: false
+
+- stage: Deploy
+  displayName: 'Deploy to IIS'
+  dependsOn: Build
+  jobs:
+  - job: Deploy
+    steps:
+    - checkout: none
+
+    - powershell: |
+        $siteName = "$(iisSiteName)"
+        $destPath = "$(iisSitePath)"
+        $sourcePath = "$(publishDir)"
+
+        Write-Host "Deploying $siteName from $sourcePath to $destPath"
+
+        Import-Module WebAdministration
+
+        # Stop site
+        Stop-Website -Name $siteName
+
+        # Remove old files
+        if (Test-Path $destPath) {
+            Get-ChildItem $destPath -Recurse -Force | Remove-Item -Recurse -Force
+        }
+
+        # Copy new build output
+        Copy-Item "$sourcePath\*" $destPath -Recurse -Force
+
+        # Start site
+        Start-Website -Name $siteName
+
+        Write-Host "✅ Deployment completed successfully!"
+      displayName: 'Copy build to IIS and restart site'
