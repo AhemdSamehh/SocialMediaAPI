@@ -18,6 +18,17 @@ stages:
     steps:
     - checkout: self
 
+    
+    - task: SSH@0
+      displayName: 'Deploy container to Linux server'
+      inputs:
+        sshEndpoint: 'LinuxServerSSH'
+        runOptions: inline
+        inline: |
+          docker stop socialmediaapp || true
+          docker rm socialmediaapp || true
+          docker pull $(dockerRegistry)/$(imageName):latest
+          docker run -d -p 80:8080 --name socialmediaapp $(dockerRegistry)/$(imageName):latest
     - task: Docker@2
       displayName: 'Build Docker image'
       inputs:
