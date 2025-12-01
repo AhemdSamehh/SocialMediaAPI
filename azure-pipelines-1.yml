@@ -1,14 +1,15 @@
 trigger:
-- main   # أو اسم الفرع اللي شغال عليه
+- main
 
 pool:
-  vmImage: 'windows-latest' 
+  vmImage: 'ubuntu-latest'
 
 variables:
-  buildConfiguration: 'Release'
-  publishDir: '$(Build.ArtifactStagingDirectory)/publish'
-  iisSiteName: 'SocialMedia'
-  iisSitePath: 'D:\New BackEnd\SocialMediaAPI-master\SocialMediaAPI-master\SocialMediaAPI-master\Publish'
+  imageName: 'socialmediaapp'
+  dockerRegistry: 'docker.io/ahmedsamehlotfi'  # غيّر حسب حسابك في DockerHub
+  server: '81.17.96.160'
+  user: 'root'
+  port: 22
 
 stages:
 - stage: Build
@@ -17,52 +18,33 @@ stages:
     steps:
     - checkout: self
 
-    - task: DotNetCoreCLI@2
-      displayName: 'Restore'
+    - task: Docker@2
+      displayName: 'Build Docker image'
       inputs:
-        command: 'restore'
-        projects: '**/*.csproj'
+        command: build
+        Dockerfile: '**/Dockerfile'
+        tags: |
+          $(dockerRegistry)/$(imageName):latest
 
-    - task: DotNetCoreCLI@2
-      displayName: 'Build'
+    - task: Docker@2
+      displayName: 'Push image to Docker Hub'
       inputs:
-        command: 'build'
-        projects: '**/*.csproj'
-        arguments: '--configuration $(buildConfiguration)'
-
-    - task: DotNetCoreCLI@2
-      displayName: 'Publish'
-      inputs:
-        command: 'publish'
-        publishWebProjects: true
-        arguments: '--configuration $(buildConfiguration) --output $(publishDir)'
-        zipAfterPublish: false
+        command: push
+        tags: |
+          $(dockerRegistry)/$(imageName):latest
 
 - stage: Deploy
   dependsOn: Build
   jobs:
   - job: Deploy
     steps:
-    - powershell: |
-        $siteName = "$(iisSiteName)"
-        $destPath = "$(iisSitePath)"
-        $sourcePath = "$(publishDir)"
-
-        Import-Module WebAdministration
-
-        Write-Host "Stopping IIS site $siteName"
-        Stop-Website -Name $siteName
-
-        Write-Host "Cleaning $destPath"
-        if (Test-Path $destPath) {
-            Get-ChildItem $destPath -Recurse -Force | Remove-Item -Recurse -Force
-        } else {
-            New-Item -ItemType Directory -Path $destPath | Out-Null
-        }
-
-        Write-Host "Copying files from $sourcePath to $destPath"
-        Copy-Item "$sourcePath\*" $destPath -Recurse -Force
-
-        Write-Host "Starting IIS site $siteName"
-        Start-Website -Name $siteName
-      displayName: 'Deploy to IIS'
+    - task: SSH@0
+      displayName: 'Deploy container to Linux server'
+      inputs:
+        sshEndpoint: 'LinuxServerSSH'
+        runOptions: inline
+        inline: |
+          docker stop socialmediaapp || true
+          docker rm socialmediaapp || true
+          docker pull $(dockerRegistry)/$(imageName):latest
+          docker run -d -p 80:8080 --name socialmediaapp $(dockerRegistry)/$(imageName):latest
