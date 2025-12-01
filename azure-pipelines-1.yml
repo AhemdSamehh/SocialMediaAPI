@@ -1,35 +1,57 @@
 trigger:
-- main
+- main   # أو اسم الفرع اللي شغال عليه
 
 pool:
   vmImage: 'ubuntu-latest'
 
+variables:
+  dockerRepo: 'ahmedsameho/socialmediaapp'   # غيّر الاسم لو يوزرك غير كده
+  containerName: 'socialmediaapp'
+
 stages:
+# ===================== Build & Push Image =====================
 - stage: Build
+  displayName: 'Build & Push Docker Image'
   jobs:
-  - job: Build
+  - job: BuildAndPush
+    displayName: 'Build and push image to Docker Hub'
     steps:
     - checkout: self
-    - script: echo "Building app (dummy step)"
-      displayName: 'Build step test'
 
+    - task: Docker@2
+      displayName: 'Build and push Docker image'
+      inputs:
+        command: 'buildAndPush'
+        containerRegistry: 'DockerHubConnection'   # نفس الاسم اللي عملته في Service connections
+        repository: 'ahmedsameho/socialmediaapp'
+        Dockerfile: '**/Dockerfile'
+        tags: |
+          latest
+
+# ===================== Deploy To Linux Server =====================
 - stage: Deploy
+  displayName: 'Deploy to Linux Docker host'
   dependsOn: Build
   jobs:
-  - job: Deploy
+  - job: DeployToLinux
+    displayName: 'Deploy container to Linux server'
     steps:
     - task: SSH@0
-      displayName: 'Deploy container to Linux server'
+      displayName: 'Pull & run container on Linux server'
       inputs:
-        sshEndpoint: 'LinuxServerSSH'
-        runOptions: inline
+        sshEndpoint: 'LinuxServerSSH'      # service connection بتاع الـ SSH
+        runOptions: 'inline'
         inline: |
-          echo "🔹 Pulling latest image..."
-          docker stop socialmediaapp || true
-          docker rm socialmediaapp || true
-          docker pull ahmedsamehlotfi/socialmediaapp:latest
+          echo "🔹 Pulling latest image from Docker Hub..."
+          docker stop $(containerName) || true
+          docker rm $(containerName) || true
+          docker pull $(dockerRepo):latest
 
           echo "🔹 Starting container..."
-          docker run -d -p 80:8080 --name socialmediaapp ahmedsamehlotfi/socialmediaapp:latest
+          docker run -d \
+            --name $(containerName) \
+            -p 80:8080 \
+            --restart unless-stopped \
+            $(dockerRepo):latest
 
-          echo "✅ Deployment complete!"
+          echo "✅ Deployment complete! Container is running."
