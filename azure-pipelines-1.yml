@@ -61,7 +61,7 @@ stages:
           echo "🔹 Starting new container..."
           docker run -d \
             --name ${CONTAINER_NAME} \
-            -p 80:8080 \
+            -p 8081:8080 \
             --restart unless-stopped \
             ${IMAGE_NAME}
 
