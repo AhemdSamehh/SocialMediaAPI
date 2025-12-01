@@ -24,6 +24,12 @@ stages:
         sshEndpoint: 'LinuxServerSSH'
         runOptions: inline
         inline: |
-          echo "Connected to Linux server successfully"
-          hostname
-          docker --version
+          echo "🔹 Pulling latest image..."
+          docker stop socialmediaapp || true
+          docker rm socialmediaapp || true
+          docker pull <DockerHubUser>/socialmediaapp:latest
+
+          echo "🔹 Starting container..."
+          docker run -d -p 80:8080 --name socialmediaapp <DockerHubUser>/socialmediaapp:latest
+
+          echo "✅ Deployment complete!"
