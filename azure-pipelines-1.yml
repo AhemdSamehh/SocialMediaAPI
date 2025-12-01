@@ -39,19 +39,30 @@ stages:
     - task: SSH@0
       displayName: 'Pull & run container on Linux server'
       inputs:
-        sshEndpoint: 'LinuxServerSSH'      # service connection بتاع الـ SSH
+        sshEndpoint: 'LinuxServerSSH'
         runOptions: 'inline'
         inline: |
-          echo "🔹 Pulling latest image from Docker Hub..."
-          docker stop $(containerName) || true
-          docker rm $(containerName) || true
-          docker pull $(dockerRepo):latest
+          set -e
+          CONTAINER_NAME="socialmediaapp"
+          IMAGE_NAME="ahmedsameho/socialmediaapp:latest"
 
-          echo "🔹 Starting container..."
+          echo "🔹 Checking existing container..."
+          if [ "$(docker ps -aq -f name=^${CONTAINER_NAME}$)" ]; then
+            echo "Found existing container. Stopping and removing..."
+            docker stop ${CONTAINER_NAME}
+            docker rm ${CONTAINER_NAME}
+          else
+            echo "No existing container to stop."
+          fi
+
+          echo "🔹 Pulling latest image: ${IMAGE_NAME}"
+          docker pull ${IMAGE_NAME}
+
+          echo "🔹 Starting new container..."
           docker run -d \
-            --name $(containerName) \
+            --name ${CONTAINER_NAME} \
             -p 80:8080 \
             --restart unless-stopped \
-            $(dockerRepo):latest
+            ${IMAGE_NAME}
 
           echo "✅ Deployment complete! Container is running."
