@@ -22,8 +22,8 @@ stages:
       displayName: 'Build and push Docker image'
       inputs:
         command: 'buildAndPush'
-        containerRegistry: 'DockerHubConnection'   # نفس الاسم اللي عملته في Service connections
-        repository: 'ahmedsameho/socialmediaapp'
+        containerRegistry: 'DockerHubConnection'   # نفس اسم الservice connection
+        repository: '$(dockerRepo)'                # = ahmedsameho/socialmediaapp
         Dockerfile: '**/Dockerfile'
         tags: |
           latest
