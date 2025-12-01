@@ -4,45 +4,14 @@ trigger:
 pool:
   vmImage: 'ubuntu-latest'
 
-variables:
-  imageName: 'socialmediaapp'
-  dockerRegistry: 'docker.io/ahmedsamehlotfi'  # غيّر حسب حسابك في DockerHub
-  server: '81.17.96.160'
-  user: 'root'
-  port: 22
-
 stages:
 - stage: Build
   jobs:
   - job: Build
     steps:
     - checkout: self
-
-    
-    - task: SSH@0
-      displayName: 'Deploy container to Linux server'
-      inputs:
-        sshEndpoint: 'LinuxServerSSH'
-        runOptions: inline
-        inline: |
-          docker stop socialmediaapp || true
-          docker rm socialmediaapp || true
-          docker pull $(dockerRegistry)/$(imageName):latest
-          docker run -d -p 80:8080 --name socialmediaapp $(dockerRegistry)/$(imageName):latest
-    - task: Docker@2
-      displayName: 'Build Docker image'
-      inputs:
-        command: build
-        Dockerfile: '**/Dockerfile'
-        tags: |
-          $(dockerRegistry)/$(imageName):latest
-
-    - task: Docker@2
-      displayName: 'Push image to Docker Hub'
-      inputs:
-        command: push
-        tags: |
-          $(dockerRegistry)/$(imageName):latest
+    - script: echo "Building app (dummy step)"
+      displayName: 'Build step test'
 
 - stage: Deploy
   dependsOn: Build
@@ -55,7 +24,6 @@ stages:
         sshEndpoint: 'LinuxServerSSH'
         runOptions: inline
         inline: |
-          docker stop socialmediaapp || true
-          docker rm socialmediaapp || true
-          docker pull $(dockerRegistry)/$(imageName):latest
-          docker run -d -p 80:8080 --name socialmediaapp $(dockerRegistry)/$(imageName):latest
+          echo "Connected to Linux server successfully"
+          hostname
+          docker --version
