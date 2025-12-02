@@ -25,6 +25,7 @@ stages:
         containerRegistry: DockerHubConnection
         repository: $(dockerRepo)
         Dockerfile: 'src/SocialMedia.WebApi/Dockerfile'
+        buildContext: '.'
         tags: |
           latest
 
