@@ -55,7 +55,7 @@ var jwtOptions = builder.Configuration.GetSection("jwt").Get<JwtOptions>();
 
 builder.Services.AddAuthentication().AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
 {
-   // if (jwtOptions is null) throw new Exception("jwt options is null");
+    // if (jwtOptions is null) throw new Exception("jwt options is null");
     // save the authentication token to authentication properties so it can be accessed from httpContext object
     options.SaveToken = true;
     options.MapInboundClaims = false;
@@ -96,7 +96,7 @@ builder.Services.AddCors(builder =>
     });
 });
 
- builder.Services.AddHostedService<EmailProcessorService>();
+builder.Services.AddHostedService<EmailProcessorService>();
 
 builder.Services.AddDbContext<AppDbContext>(option => option
                 .UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -135,11 +135,11 @@ using (var scope = app.Services.CreateScope())
 }
 app.UseStaticFiles();
 app.UseCors();
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "SocialMediaAPI v1"));
-}
+//if (app.Environment.IsDevelopment())
+//{
+app.UseSwagger();
+app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "SocialMediaAPI v1"));
+//}
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
