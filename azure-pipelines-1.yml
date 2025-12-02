@@ -6,7 +6,7 @@ pool:
 
 variables:
   dockerRepo: 'ahmedsameho/socialmediaapp'   
-  containerName: 'socialmediaapp'
+  containerName: 'socialmediaapp2'
 
 stages:
 # ===================== Build & Push Image =====================
