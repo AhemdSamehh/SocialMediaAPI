@@ -21,10 +21,10 @@ stages:
     - task: Docker@2
       displayName: 'Build and push Docker image'
       inputs:
-        command: 'buildAndPush'
-        containerRegistry: 'DockerHubConnection'  
-        repository: '$(dockerRepo)'  
-        Dockerfile: '**/Dockerfile'
+        command: buildAndPush
+        containerRegistry: DockerHubConnection
+        repository: $(dockerRepo)
+        Dockerfile: 'src/SocialMedia.WebApi/Dockerfile'
         tags: |
           latest
 
