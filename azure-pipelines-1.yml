@@ -1,11 +1,11 @@
 trigger:
-- main   # أو اسم الفرع اللي شغال عليه
+- main
 
 pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  dockerRepo: 'ahmedsameho/socialmediaapp'   # غيّر الاسم لو يوزرك غير كده
+  dockerRepo: 'ahmedsameho/socialmediaapp'   
   containerName: 'socialmediaapp'
 
 stages:
@@ -22,8 +22,8 @@ stages:
       displayName: 'Build and push Docker image'
       inputs:
         command: 'buildAndPush'
-        containerRegistry: 'DockerHubConnection'   # نفس اسم الservice connection
-        repository: '$(dockerRepo)'                # = ahmedsameho/socialmediaapp
+        containerRegistry: 'DockerHubConnection'  
+        repository: '$(dockerRepo)'  
         Dockerfile: '**/Dockerfile'
         tags: |
           latest
@@ -61,7 +61,7 @@ stages:
           echo "🔹 Starting new container..."
           docker run -d \
             --name ${CONTAINER_NAME} \
-            -p 8081:8080 \
+            -p 2001:8080 \
             --restart unless-stopped \
             ${IMAGE_NAME}
 
