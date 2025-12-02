@@ -64,6 +64,7 @@ stages:
             --name ${CONTAINER_NAME} \
             -p 2001:8080 \
             --restart unless-stopped \
+            -e ASPNETCORE_ENVIRONMENT=Development \
             ${IMAGE_NAME}
 
           echo "✅ Deployment complete! Container is running."
