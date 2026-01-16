@@ -1,0 +1,59 @@
+trigger:
+- master
+
+pool:
+  name: Default
+
+variables:
+  buildConfiguration: 'Release'
+  publishDir: '$(Build.ArtifactStagingDirectory)/publish'
+  iisPath: 'D:\New BackEnd\SocialMediaAPI-master\SocialMediaAPI-master\SocialMediaAPI-master\Publish'
+  appPoolName: 'SocialMediaAPI'   # غيّرها لو اسم الـ AppPool مختلف
+
+stages:
+
+# ---------------- BUILD ----------------
+- stage: Build
+  displayName: "Build Stage"
+  jobs:
+  - job: BuildJob
+    displayName: "Publish Application"
+    steps:
+
+    - task: DotNetCoreCLI@2
+      displayName: "dotnet publish"
+      inputs:
+        command: publish
+        publishWebProjects: true
+        arguments: '--configuration $(buildConfiguration) --output $(publishDir)'
+        zipAfterPublish: false
+
+    - publish: $(publishDir)
+      artifact: drop
+
+
+# ---------------- DEPLOY ----------------
+- stage: Deploy
+  displayName: "Deploy to IIS"
+  dependsOn: Build
+  jobs:
+  - job: DeployJob
+    displayName: "Copy Files to IIS Folder"
+    steps:
+
+    - download: current
+      artifact: drop
+
+    - powershell: |
+        Import-Module WebAdministration
+        Stop-WebAppPool -Name "$(appPoolName)"
+      displayName: "Stop App Pool"
+
+    - powershell: |
+        Copy-Item "$(Pipeline.Workspace)\drop\*" "$(iisPath)" -Recurse -Force
+      displayName: "Copy Published Files to IIS Path"
+
+    - powershell: |
+        Import-Module WebAdministration
+        Start-WebAppPool -Name "$(appPoolName)"
+      displayName: "Start App Pool"

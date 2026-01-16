@@ -1,0 +1,70 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  dockerRepo: 'ahmedsameho/socialmediaapp'   
+  containerName: 'socialmediaapp2'
+
+stages:
+# ===================== Build & Push Image =====================
+- stage: Build
+  displayName: 'Build & Push Docker Image'
+  jobs:
+  - job: BuildAndPush
+    displayName: 'Build and push image to Docker Hub'
+    steps:
+    - checkout: self
+
+    - task: Docker@2
+      displayName: 'Build and push Docker image'
+      inputs:
+        command: buildAndPush
+        containerRegistry: DockerHubConnection
+        repository: $(dockerRepo)
+        Dockerfile: 'src/SocialMedia.WebApi/Dockerfile'
+        buildContext: '.'
+        tags: |
+          latest
+
+# ===================== Deploy To Linux Server =====================
+- stage: Deploy
+  displayName: 'Deploy to Linux Docker host'
+  dependsOn: Build
+  jobs:
+  - job: DeployToLinux
+    displayName: 'Deploy container to Linux server'
+    steps:
+    - task: SSH@0
+      displayName: 'Pull & run container on Linux server'
+      inputs:
+        sshEndpoint: 'LinuxServerSSH'
+        runOptions: 'inline'
+        inline: |
+          set -e
+          CONTAINER_NAME="socialmediaapp"
+          IMAGE_NAME="ahmedsameho/socialmediaapp:latest"
+
+          echo "🔹 Checking existing container..."
+          if [ "$(docker ps -aq -f name=^${CONTAINER_NAME}$)" ]; then
+            echo "Found existing container. Stopping and removing..."
+            docker stop ${CONTAINER_NAME}
+            docker rm ${CONTAINER_NAME}
+          else
+            echo "No existing container to stop."
+          fi
+
+          echo "🔹 Pulling latest image: ${IMAGE_NAME}"
+          docker pull ${IMAGE_NAME}
+
+          echo "🔹 Starting new container..."
+          docker run -d \
+            --name ${CONTAINER_NAME} \
+            -p 2001:8080 \
+            --restart unless-stopped \
+            -e ASPNETCORE_ENVIRONMENT=Development \
+            ${IMAGE_NAME}
+
+          echo "✅ Deployment complete! Container is running."
