@@ -51,6 +51,7 @@ public class PostService : IPostService
             (StorageProvider storageType, AttachmentType attachmentType, string url) = await _fileUploader.UploadAsync(attachment, "posts-attachments");
             post.Attachments.Add(new PostAttachment
             {
+
                 AttachmentType = attachmentType,
                 Url = url,
                 StorageProvider = storageType
