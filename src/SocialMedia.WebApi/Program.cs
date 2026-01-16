@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using EducationCenter.Core.RepositoryContracts;
 using EducationCenterAPI.Repositories;
 using SocialMedia.Application.ServiceContracts;
@@ -17,6 +17,9 @@ using SocialMedia.WebApi.Filters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Configuration;
+using Serilog;
+using Serilog.Sinks.Elasticsearch;
+using Serilog.Debugging;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,6 +54,45 @@ builder.Services.AddScoped<Supabase.Client>(_ => new Supabase.Client(
      })
 );
 
+
+
+SelfLog.Enable(Console.Error);
+
+builder.Host.UseSerilog((context, lc) =>
+{
+    var uri = context.Configuration["ElasticConfiguration:Uri"]!;
+    var user = context.Configuration["ElasticConfiguration:Username"]!;
+    var pass = context.Configuration["ElasticConfiguration:Password"]!;
+
+    lc
+      .MinimumLevel.Information()
+      .Enrich.FromLogContext()
+      .Enrich.WithMachineName()
+      .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
+      .WriteTo.Console()
+      .WriteTo.Elasticsearch(new ElasticsearchSinkOptions(
+    new Uri(context.Configuration["ElasticConfiguration:Uri"]!))
+      {
+          AutoRegisterTemplate = true,
+
+          // ✅ أهم سطر لحل _type مع ES8
+          TypeName = null,
+
+          IndexFormat = $"myapp-{context.HostingEnvironment.EnvironmentName.ToLower()}-{DateTime.UtcNow:yyyy-MM}",
+
+          ModifyConnectionSettings = c => c
+              .BasicAuthentication(
+                  context.Configuration["ElasticConfiguration:Username"]!,
+                  context.Configuration["ElasticConfiguration:Password"]!)
+              .ServerCertificateValidationCallback((o, cert, chain, errors) => true),
+
+          EmitEventFailure = EmitEventFailureHandling.WriteToSelfLog
+                       | EmitEventFailureHandling.RaiseCallback,
+      });
+});
+
+
+
 var jwtOptions = builder.Configuration.GetSection("jwt").Get<JwtOptions>();
 
 builder.Services.AddAuthentication().AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
@@ -84,7 +126,7 @@ builder.Services.AddAuthentication().AddJwtBearer(JwtBearerDefaults.Authenticati
             }
     };
 });
-
+Serilog.Debugging.SelfLog.Enable(Console.Error);
 builder.Services.AddCors(builder =>
 {
     builder.AddDefaultPolicy(policyBuilder =>
@@ -117,6 +159,9 @@ builder.Services.AddSwaggerGen(c =>
     c.OperationFilter<AuthorizeCheckOperationFilter>();
     c.AddSignalRSwaggerGen();
 });
+
+
+
 
 var app = builder.Build();
 

@@ -17,6 +17,12 @@ public class AuthenticatedUserDto
     public DateTime TokenExpirationDate { get; set; }
     public string RefreshToken { get; set; }
     public DateTime RefreshTokenExpirationDate { get; set; }
+
+    public string AccessToken { get; set; } = default!;
+    public DateTime AccessTokenExpiration { get; set; }
+    public DateTime RefreshTokenExpiration { get; set; }
+
+
 }
 
 

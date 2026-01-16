@@ -209,7 +209,6 @@ public class AuthService : IAuthService
         await _unitOfWork.SaveChangesAsync();
     }
 
-
     public async Task SendEmailVerificationAsync(EmailVerificationRequestDto emailVerificationRequest)
     {
         var user = await _unitOfWork.Users.GetAsync(u => u.Email == emailVerificationRequest.Email);

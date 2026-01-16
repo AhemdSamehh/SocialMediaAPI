@@ -2,6 +2,8 @@ using System;
 using System.Security.Claims;
 using EducationCenter.Core.RepositoryContracts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Serilog;
 using SocialMedia.Application.Dtos;
 using SocialMedia.Application.ServiceContracts;
 using SocialMedia.Core.Entities;
@@ -17,13 +19,17 @@ public class PostService : IPostService
     private readonly IFileUploader _fileUploader;
     private readonly IUserService _userService;
     private readonly ICommentService _commentService;
-    public PostService(IUnitOfWork unitOfWork, IHttpContextAccessor httpContextAccessor, IFileUploader fileUploader, IUserService userService, ICommentService commentService)
+    private readonly ILogger<PostService> _logger;
+
+    public PostService(IUnitOfWork unitOfWork, IHttpContextAccessor httpContextAccessor,
+        IFileUploader fileUploader, IUserService userService, ICommentService commentService, ILogger<PostService> logger)
     {
         _unitOfWork = unitOfWork;
         _httpContextAccessor = httpContextAccessor;
         _fileUploader = fileUploader;
         _userService = userService;
         _commentService = commentService;
+        _logger=logger;
     }
     public async Task<PostDto> CreateAsync(CreatePostDto createPostDto)
     {
@@ -31,6 +37,7 @@ public class PostService : IPostService
         if (user == null)
         {
             throw new UnAuthenticatedException("User is not authenticated.");
+            _logger.LogInformation("Unauthenticated user tried to create a post.");
         }
         var post = new Post
         {
@@ -38,6 +45,7 @@ public class PostService : IPostService
             UserId = user.Id,
             Attachments = new List<PostAttachment>()
         };
+        _logger.LogInformation($"Creating a new post for user{ user.Id}");
         foreach (var attachment in createPostDto.Attachments)
         {
             (StorageProvider storageType, AttachmentType attachmentType, string url) = await _fileUploader.UploadAsync(attachment, "posts-attachments");
@@ -50,6 +58,7 @@ public class PostService : IPostService
         }
         _unitOfWork.Posts.Add(post);
         await _unitOfWork.SaveChangesAsync();
+        _logger.LogInformation("Post created successfully with ID {PostId}", post.Id);
         return new PostDto
         {
             Id = post.Id,
@@ -72,6 +81,7 @@ public class PostService : IPostService
             CreatedAt = post.CreatedAt,
             UpdatedAt = post.UpdatedAt
         };
+        _logger!.LogInformation("Returning PostDto for post ID {PostId}", post.Id);
     }
 
     public async Task<PostDto> UpdateAsync(UpdatePostDto updatePostDto)
